@@ -1,0 +1,699 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ChatApp</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,wght@0,300;0,400;0,500;1,400&display=swap" rel="stylesheet">
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'DM Sans', sans-serif; background: #111b21; color: #e9edef; height: 100vh; overflow: hidden; }
+
+/* AUTH */
+#auth-screen { display: flex; align-items: center; justify-content: center; height: 100vh; background: linear-gradient(135deg, #0d1117 0%, #111b21 60%, #0a2a20 100%); }
+.auth-box { background: #202c33; border-radius: 20px; padding: 40px 36px; width: 390px; box-shadow: 0 24px 80px rgba(0,0,0,0.6); }
+.auth-logo { text-align: center; margin-bottom: 28px; }
+.auth-logo h1 { font-size: 22px; font-weight: 600; margin-top: 10px; }
+.auth-logo p { font-size: 13px; color: #8696a0; margin-top: 4px; }
+.auth-tabs { display: flex; background: #111b21; border-radius: 10px; padding: 4px; margin-bottom: 24px; }
+.auth-tab { flex: 1; padding: 9px; text-align: center; border-radius: 8px; cursor: pointer; font-size: 14px; font-weight: 500; color: #8696a0; transition: all .2s; border: none; background: none; }
+.auth-tab.active { background: #00a884; color: #fff; }
+.auth-form { display: none; flex-direction: column; gap: 14px; }
+.auth-form.show { display: flex; }
+.auth-form input, .modal-box input, .token-row input { background: #111b21; border: 1px solid #2a3942; border-radius: 10px; padding: 12px 16px; color: #e9edef; font-size: 14px; font-family: inherit; transition: border-color .2s; outline: none; width: 100%; }
+.auth-form input:focus, .modal-box input:focus, .token-row input:focus { border-color: #00a884; }
+.auth-form input::placeholder, .modal-box input::placeholder, .token-row input::placeholder { color: #8696a0; }
+.btn-primary { background: #00a884; color: #fff; border: none; border-radius: 10px; padding: 13px; font-size: 15px; font-weight: 600; font-family: inherit; cursor: pointer; transition: background .2s; margin-top: 4px; width: 100%; }
+.btn-primary:hover { background: #02b894; }
+.auth-error { background: #3b1c1c; border: 1px solid #7b3030; color: #ff7575; border-radius: 8px; padding: 10px 14px; font-size: 13px; display: none; }
+.auth-info { font-size: 12px; color: #8696a0; text-align: center; line-height: 1.7; }
+.setup-link { color: #00a884; cursor: pointer; text-decoration: underline; }
+.token-row { display: flex; gap: 8px; margin-top: 10px; }
+.token-row input { flex: 1; padding: 10px 14px; font-size: 13px; border-radius: 8px; }
+.token-row button { background: #00a884; border: none; border-radius: 8px; padding: 10px 16px; color: #fff; font-family: inherit; font-size: 13px; cursor: pointer; font-weight: 500; white-space: nowrap; }
+#token-status { font-size: 12px; color: #8696a0; margin-top: 8px; text-align: center; }
+
+/* SETUP MODAL */
+#setup-modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.75); z-index: 999; align-items: center; justify-content: center; }
+#setup-modal.show { display: flex; }
+.setup-box { background: #202c33; border-radius: 20px; padding: 36px; width: 520px; max-height: 85vh; overflow-y: auto; box-shadow: 0 24px 80px rgba(0,0,0,0.8); }
+.setup-box h2 { font-size: 18px; margin-bottom: 6px; }
+.setup-box .subtitle { font-size: 13px; color: #8696a0; margin-bottom: 24px; line-height: 1.7; }
+.step { margin-bottom: 18px; }
+.step-header { display: flex; align-items: center; margin-bottom: 6px; font-weight: 500; font-size: 14px; gap: 10px; }
+.step-num { width: 26px; height: 26px; background: #00a884; border-radius: 50%; font-size: 12px; font-weight: 700; color: #fff; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.step-body { padding-left: 36px; font-size: 13px; color: #8696a0; line-height: 1.8; }
+.step-body code { background: #111b21; border: 1px solid #2a3942; padding: 2px 7px; border-radius: 5px; color: #00d4a0; font-size: 12px; }
+.step-body a { color: #00a884; }
+.setup-close { display: block; margin-top: 20px; text-align: center; cursor: pointer; color: #8696a0; font-size: 14px; text-decoration: underline; }
+.setup-note { font-size: 12px; color: #8696a0; background: #111b21; padding: 12px; border-radius: 8px; line-height: 1.6; margin-top: 16px; }
+
+/* APP */
+#app { display: none; height: 100vh; flex-direction: row; }
+#app.show { display: flex; }
+
+/* SIDEBAR */
+.sidebar { width: 360px; min-width: 260px; background: #111b21; border-right: 1px solid #1d2b33; display: flex; flex-direction: column; height: 100vh; position: relative; }
+.sidebar-header { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; background: #202c33; }
+.sidebar-header-left { display: flex; align-items: center; gap: 12px; }
+.avatar { width: 40px; height: 40px; border-radius: 50%; background: #00a884; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 16px; color: #fff; flex-shrink: 0; text-transform: uppercase; cursor: pointer; }
+.avatar.lg { width: 48px; height: 48px; font-size: 20px; }
+.icon-btn { background: none; border: none; color: #aebac1; cursor: pointer; padding: 7px; border-radius: 50%; transition: background .15s; display: flex; align-items: center; justify-content: center; }
+.icon-btn:hover { background: #2a3942; color: #e9edef; }
+.search-wrap { padding: 8px 12px; background: #111b21; }
+.search-wrap input { width: 100%; background: #202c33; border: none; border-radius: 8px; padding: 9px 14px 9px 38px; color: #e9edef; font-size: 14px; font-family: inherit; outline: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='%238696a0' viewBox='0 0 16 16'%3E%3Cpath d='M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.868-3.834zM12 6.5a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0z'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: 12px center; }
+.search-wrap input::placeholder { color: #8696a0; }
+.chat-list { flex: 1; overflow-y: auto; }
+.chat-list::-webkit-scrollbar { width: 4px; }
+.chat-list::-webkit-scrollbar-thumb { background: #2a3942; border-radius: 2px; }
+.chat-item { display: flex; align-items: center; gap: 12px; padding: 12px 16px; cursor: pointer; transition: background .15s; border-bottom: 1px solid #1a2530; }
+.chat-item:hover, .chat-item.active { background: #2a3942; }
+.chat-item-info { flex: 1; min-width: 0; }
+.chat-item-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 3px; }
+.chat-name { font-size: 15px; font-weight: 500; }
+.chat-time { font-size: 12px; color: #8696a0; }
+.chat-preview { font-size: 13px; color: #8696a0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.unread-badge { background: #00a884; color: #fff; border-radius: 50%; min-width: 20px; height: 20px; font-size: 11px; font-weight: 600; display: flex; align-items: center; justify-content: center; padding: 0 4px; }
+.new-chat-btn { position: absolute; bottom: 22px; right: 22px; width: 54px; height: 54px; background: #00a884; border-radius: 50%; border: none; color: #fff; cursor: pointer; box-shadow: 0 4px 20px rgba(0,168,132,0.5); display: flex; align-items: center; justify-content: center; transition: background .2s, transform .2s; z-index: 5; }
+.new-chat-btn:hover { background: #02b894; transform: scale(1.06); }
+.sidebar-foot { padding: 12px 16px; background: #0d1117; font-size: 11px; color: #3c5060; text-align: center; }
+
+/* CHAT PANEL */
+.chat-panel { flex: 1; display: flex; flex-direction: column; height: 100vh; background: #0b141a; position: relative; overflow: hidden; }
+.chat-panel-bg { position: absolute; inset: 0; opacity: 0.04; background-image: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='%23ffffff' fill-opacity='1'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/svg%3E"); }
+.empty-panel { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #8696a0; text-align: center; position: relative; z-index: 1; }
+.empty-panel h2 { font-size: 26px; font-weight: 300; color: #d1d7db; margin: 20px 0 10px; }
+.empty-panel p { font-size: 14px; max-width: 320px; line-height: 1.6; }
+.chat-header { display: flex; align-items: center; gap: 12px; padding: 10px 16px; background: #202c33; position: relative; z-index: 2; }
+.chat-header-info { flex: 1; }
+.chat-header-info .name { font-size: 15px; font-weight: 600; }
+.chat-header-info .status { font-size: 13px; color: #8696a0; }
+.messages-wrap { flex: 1; overflow-y: auto; padding: 12px 8%; display: flex; flex-direction: column; gap: 2px; position: relative; z-index: 1; }
+.messages-wrap::-webkit-scrollbar { width: 4px; }
+.messages-wrap::-webkit-scrollbar-thumb { background: #2a3942; border-radius: 2px; }
+.msg-row { display: flex; margin-bottom: 2px; }
+.msg-row.me { justify-content: flex-end; }
+.msg-row.them { justify-content: flex-start; }
+.bubble { max-width: 65%; padding: 8px 12px; border-radius: 10px; font-size: 14.5px; line-height: 1.5; word-break: break-word; }
+.msg-row.me .bubble { background: #005c4b; border-bottom-right-radius: 2px; }
+.msg-row.them .bubble { background: #202c33; border-bottom-left-radius: 2px; }
+.bubble-time { font-size: 11px; color: #8696a0; margin-top: 3px; display: flex; align-items: center; justify-content: flex-end; gap: 4px; }
+.msg-row.them .bubble-time { justify-content: flex-start; }
+.date-div { text-align: center; margin: 12px 0 8px; }
+.date-div span { background: #182229; color: #8696a0; font-size: 12px; padding: 4px 14px; border-radius: 8px; }
+.input-area { padding: 10px 12px; background: #202c33; display: flex; align-items: flex-end; gap: 8px; position: relative; z-index: 2; }
+.input-area textarea { flex: 1; background: #2a3942; border: none; border-radius: 10px; padding: 11px 16px; color: #e9edef; font-size: 15px; font-family: inherit; resize: none; max-height: 120px; outline: none; line-height: 1.5; min-height: 44px; }
+.input-area textarea::placeholder { color: #8696a0; }
+.send-btn { width: 44px; height: 44px; background: #00a884; border: none; border-radius: 50%; color: #fff; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: background .15s; flex-shrink: 0; }
+.send-btn:hover { background: #02b894; }
+
+/* MODAL */
+#new-chat-modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 100; align-items: center; justify-content: center; }
+#new-chat-modal.show { display: flex; }
+.modal-box { background: #202c33; border-radius: 16px; padding: 28px; width: 360px; box-shadow: 0 20px 60px rgba(0,0,0,0.7); }
+.modal-box h3 { font-size: 16px; font-weight: 600; margin-bottom: 16px; }
+.modal-box input { margin-bottom: 12px; }
+.modal-actions { display: flex; gap: 10px; }
+.btn-cancel { flex: 1; background: #2a3942; border: none; border-radius: 10px; padding: 11px; color: #e9edef; font-family: inherit; font-size: 14px; cursor: pointer; }
+.btn-cancel:hover { background: #3a4a54; }
+.modal-actions .btn-primary { margin-top: 0; }
+
+/* SYNC */
+.sync-badge { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: #182229; border: 1px solid #2a3942; border-radius: 20px; padding: 8px 18px; font-size: 12px; color: #8696a0; display: none; z-index: 200; align-items: center; gap: 8px; }
+.sync-badge.show { display: flex; }
+.sync-dot { width: 8px; height: 8px; background: #00a884; border-radius: 50%; animation: pulse 1.5s infinite; }
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.3} }
+.spinner { width: 18px; height: 18px; border: 2px solid rgba(255,255,255,0.2); border-top-color: #fff; border-radius: 50%; animation: spin .7s linear infinite; display: inline-block; vertical-align: middle; margin-right: 6px; }
+@keyframes spin { to{transform:rotate(360deg)} }
+
+@media(max-width:700px){
+  .sidebar { width:100%; position:absolute; z-index:10; transition:transform .3s; }
+  .sidebar.hidden { transform:translateX(-100%); }
+  #back-btn { display:flex !important; }
+}
+</style>
+</head>
+<body>
+
+<!-- AUTH SCREEN -->
+<div id="auth-screen">
+  <div class="auth-box">
+    <div class="auth-logo">
+      <svg width="56" height="56" viewBox="0 0 48 48">
+        <circle cx="24" cy="24" r="24" fill="#00a884"/>
+        <path d="M24 10C16.268 10 10 16.268 10 24c0 2.637.714 5.107 1.958 7.228L10 38l6.95-1.928A13.932 13.932 0 0024 38c7.732 0 14-6.268 14-14s-6.268-14-14-14zm0 2c6.627 0 12 5.373 12 12s-5.373 12-12 12a11.93 11.93 0 01-5.96-1.586l-.44-.267-4.127 1.147 1.175-4.002-.287-.465A11.93 11.93 0 0112 24c0-6.627 5.373-12 12-12zm-4.5 7c-.22 0-.578.082-.883.412-.305.33-1.165 1.138-1.165 2.775 0 1.637 1.193 3.219 1.358 3.44.165.22 2.302 3.72 5.685 5.068 2.814 1.11 3.384.889 3.994.833.61-.055 1.966-.802 2.243-1.576.276-.773.276-1.435.193-1.576-.082-.138-.305-.22-.638-.385-.33-.165-1.965-.97-2.27-1.08-.304-.11-.526-.165-.748.165-.22.33-.854 1.08-1.047 1.3-.193.22-.385.248-.72.083-.33-.165-1.394-.514-2.655-1.637-.982-.874-1.645-1.954-1.838-2.284-.193-.33-.02-.51.145-.674.149-.148.33-.385.495-.578.165-.193.22-.33.33-.55.11-.22.055-.413-.027-.578-.083-.165-.735-1.808-1.02-2.47-.247-.578-.506-.522-.72-.53l-.612-.01z" fill="white"/>
+      </svg>
+      <h1>ChatApp</h1>
+      <p>WhatsApp clone · Powered by GitHub Gist</p>
+    </div>
+
+    <div class="auth-tabs">
+      <button class="auth-tab active" onclick="switchTab('login')">Masuk</button>
+      <button class="auth-tab" onclick="switchTab('signup')">Daftar</button>
+    </div>
+
+    <form class="auth-form show" id="form-login" onsubmit="handleLogin(event)">
+      <input type="text" id="login-user" placeholder="Username" autocomplete="username" required>
+      <input type="password" id="login-pass" placeholder="Password" autocomplete="current-password" required>
+      <div class="auth-error" id="login-err"></div>
+      <button type="submit" class="btn-primary" id="login-btn">Masuk</button>
+    </form>
+
+    <form class="auth-form" id="form-signup" onsubmit="handleSignup(event)">
+      <input type="text" id="signup-name" placeholder="Nama Lengkap" required>
+      <input type="text" id="signup-user" placeholder="Username (huruf, angka, _ · 3-20 karakter)" required pattern="[a-zA-Z0-9_]{3,20}">
+      <input type="password" id="signup-pass" placeholder="Password (min 6 karakter)" required minlength="6">
+      <div class="auth-error" id="signup-err"></div>
+      <button type="submit" class="btn-primary" id="signup-btn">Buat Akun</button>
+    </form>
+
+    <div style="margin-top:20px;padding-top:16px;border-top:1px solid #2a3942;">
+      <p class="auth-info">
+        App ini memerlukan <strong style="color:#e9edef">GitHub Personal Access Token</strong> untuk menyimpan data.<br>
+        <span class="setup-link" onclick="openSetup()">📖 Lihat cara mendapatkan token →</span>
+      </p>
+      <div class="token-row">
+        <input type="password" id="gh-token" placeholder="Paste token GitHub kamu (ghp_...)">
+        <button onclick="saveToken()">Simpan</button>
+      </div>
+      <p id="token-status"></p>
+    </div>
+  </div>
+</div>
+
+<!-- SETUP GUIDE MODAL -->
+<div id="setup-modal">
+  <div class="setup-box">
+    <h2>📖 Cara Setup GitHub Token</h2>
+    <p class="subtitle">App ini menyimpan semua data (akun &amp; pesan) di <strong>GitHub Gist</strong> milikmu sendiri, sehingga tidak perlu server. Ikuti langkah berikut:</p>
+
+    <div class="step">
+      <div class="step-header"><span class="step-num">1</span>Login ke GitHub</div>
+      <div class="step-body">Buka <a href="https://github.com" target="_blank">github.com</a> dan login ke akunmu. Kalau belum punya, daftar gratis dulu.</div>
+    </div>
+
+    <div class="step">
+      <div class="step-header"><span class="step-num">2</span>Buka Halaman Token</div>
+      <div class="step-body">
+        Klik foto profil kamu (pojok kanan atas) → <strong>Settings</strong> → scroll ke bawah → <strong>Developer settings</strong> → <strong>Personal access tokens</strong> → <strong>Tokens (classic)</strong>.<br><br>
+        Atau langsung buka: <a href="https://github.com/settings/tokens/new" target="_blank">github.com/settings/tokens/new</a>
+      </div>
+    </div>
+
+    <div class="step">
+      <div class="step-header"><span class="step-num">3</span>Buat Token Baru</div>
+      <div class="step-body">
+        Isi form seperti ini:<br>
+        • <strong>Note:</strong> ketik <code>ChatApp</code><br>
+        • <strong>Expiration:</strong> pilih <code>No expiration</code><br>
+        • <strong>Select scopes:</strong> centang <code>gist</code> saja<br>
+        • Klik tombol hijau <strong>Generate token</strong>
+      </div>
+    </div>
+
+    <div class="step">
+      <div class="step-header"><span class="step-num">4</span>Salin Token</div>
+      <div class="step-body">Token akan muncul sekali diawali <code>ghp_...</code> — salin segera. Kalau terlewat, harus buat ulang.</div>
+    </div>
+
+    <div class="step">
+      <div class="step-header"><span class="step-num">5</span>Paste di Aplikasi</div>
+      <div class="step-body">Kembali ke ChatApp → paste token di kolom input → klik <strong>Simpan</strong> → lalu Daftar / Masuk.</div>
+    </div>
+
+    <div class="step">
+      <div class="step-header"><span class="step-num">6</span>Deploy ke GitHub Pages (Opsional)</div>
+      <div class="step-body">
+        Agar teman bisa akses juga:<br>
+        1. Buat repo baru di GitHub<br>
+        2. Upload file <code>index.html</code> (rename dari whatsapp-clone.html)<br>
+        3. Masuk ke <strong>Settings → Pages → Branch: main → /(root)</strong><br>
+        4. Klik Save — link GitHub Pages akan muncul dalam beberapa menit<br><br>
+        Setiap pengguna wajib memasukkan token GitHub miliknya sendiri.
+      </div>
+    </div>
+
+    <div class="setup-note">
+      ⚠️ <strong>Keamanan:</strong> Token disimpan di <code>localStorage</code> browser kamu. Jangan pakai di komputer umum/publik. Data pesan tersimpan di Gist private (tidak terindeks publik).
+    </div>
+
+    <span class="setup-close" onclick="closeSetup()">✕ Tutup panduan</span>
+  </div>
+</div>
+
+<!-- MAIN APP -->
+<div id="app">
+  <div class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+      <div class="sidebar-header-left">
+        <div class="avatar" id="my-avatar">?</div>
+        <span id="my-name" style="font-size:15px;font-weight:500;"></span>
+      </div>
+      <div style="display:flex;gap:4px;">
+        <button class="icon-btn" title="Sync sekarang" onclick="fullSync()">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M17.65 6.35A7.958 7.958 0 0012 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08A5.99 5.99 0 0112 18c-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></svg>
+        </button>
+        <button class="icon-btn" title="Logout" onclick="logout()">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M17 7l-1.41 1.41L18.17 11H8v2h10.17l-2.58 2.58L17 17l5-5zM4 5h8V3H4c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h8v-2H4V5z"/></svg>
+        </button>
+      </div>
+    </div>
+    <div class="search-wrap">
+      <input type="text" placeholder="Cari percakapan" oninput="filterChats(this.value)">
+    </div>
+    <div class="chat-list" id="chat-list"></div>
+    <div class="sidebar-foot">GitHub Gist · <span id="last-sync">Belum sync</span></div>
+    <button class="new-chat-btn" onclick="openNewChat()" title="Chat baru">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="white"><path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm0 14H6l-2 2V4h16v12z"/></svg>
+    </button>
+  </div>
+
+  <div class="chat-panel">
+    <div class="chat-panel-bg"></div>
+    <div class="empty-panel" id="empty-panel">
+      <svg width="180" height="180" viewBox="0 0 180 180" fill="none">
+        <circle cx="90" cy="90" r="70" stroke="#2a3942" stroke-width="2"/>
+        <path d="M60 78c0-8.284 6.716-15 15-15h30c8.284 0 15 6.716 15 15v18c0 8.284-6.716 15-15 15H100l-10 12-10-12H75c-8.284 0-15-6.716-15-15V78z" fill="#1d2b33"/>
+        <circle cx="78" cy="87" r="3" fill="#8696a0"/>
+        <circle cx="90" cy="87" r="3" fill="#8696a0"/>
+        <circle cx="102" cy="87" r="3" fill="#8696a0"/>
+      </svg>
+      <h2>ChatApp</h2>
+      <p>Klik tombol + untuk mulai chat baru dengan temanmu</p>
+    </div>
+    <div id="active-chat" style="display:none;flex-direction:column;height:100vh;">
+      <div class="chat-header">
+        <button class="icon-btn" id="back-btn" onclick="closeChat()" style="display:none;">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg>
+        </button>
+        <div class="avatar lg" id="chat-av">?</div>
+        <div class="chat-header-info">
+          <div class="name" id="chat-name">-</div>
+          <div class="status" id="chat-status">-</div>
+        </div>
+      </div>
+      <div class="messages-wrap" id="msg-wrap"></div>
+      <div class="input-area">
+        <textarea id="msg-input" placeholder="Ketik pesan..." rows="1" onkeydown="handleKey(event)" oninput="autoResize(this)"></textarea>
+        <button class="send-btn" onclick="sendMsg()">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="white"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- NEW CHAT MODAL -->
+<div id="new-chat-modal">
+  <div class="modal-box">
+    <h3>💬 Chat Baru</h3>
+    <input type="text" id="nc-user" placeholder="Masukkan username teman" autocomplete="off">
+    <div class="auth-error" id="nc-err" style="margin-bottom:12px;"></div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeNewChat()">Batal</button>
+      <button class="btn-primary" onclick="startChat()">Mulai</button>
+    </div>
+  </div>
+</div>
+
+<!-- SYNC BADGE -->
+<div class="sync-badge" id="sync-badge">
+  <div class="sync-dot"></div>
+  <span id="sync-txt">Menyinkronkan...</span>
+</div>
+
+<script>
+/* ================================================================
+   CHATAPP — WhatsApp Clone tanpa backend
+   Storage : GitHub Gist API (private)
+   Auth    : username + SHA-256 hashed password di users.json
+   Pesan   : msg_{userA}_{userB}.json per percakapan
+   Polling : setiap 8 detik untuk pesan baru
+   ================================================================ */
+
+const GIST_DESC = '__chatapp_v1__';
+let TOKEN = localStorage.getItem('gh_token') || '';
+let GIST_ID = localStorage.getItem('gist_id') || '';
+let me = null;           // { username, name }
+let activeChat = null;   // username lawan bicara
+let contacts = {};       // username → { name, ... }
+let messages = {};       // username → [msg, ...]
+let pollTimer = null;
+let rawUrls = {};        // fname → rawUrl (untuk deteksi perubahan)
+
+// ─── Token ───────────────────────────────────────────────────────
+function saveToken() {
+  const v = document.getElementById('gh-token').value.trim();
+  if (!v) return alert('Token tidak boleh kosong!');
+  TOKEN = v;
+  localStorage.setItem('gh_token', v);
+  document.getElementById('gh-token').value = '';
+  const s = document.getElementById('token-status');
+  s.textContent = '✅ Token berhasil disimpan!';
+  s.style.color = '#00a884';
+}
+
+// ─── GitHub Gist API ──────────────────────────────────────────────
+async function ghReq(method, path, body) {
+  const r = await fetch('https://api.github.com/gists' + path, {
+    method,
+    headers: {
+      'Authorization': `token ${TOKEN}`,
+      'Content-Type': 'application/json',
+      'Accept': 'application/vnd.github+json'
+    },
+    body: body ? JSON.stringify(body) : undefined
+  });
+  if (!r.ok) {
+    const e = await r.json().catch(() => ({}));
+    throw new Error(e.message || `HTTP ${r.status}`);
+  }
+  return r.json();
+}
+
+async function ensureGist() {
+  if (GIST_ID) {
+    try { await ghReq('GET', `/${GIST_ID}`); return; } catch { GIST_ID = ''; localStorage.removeItem('gist_id'); }
+  }
+  // scan existing gists
+  for (let page = 1; page <= 5; page++) {
+    const list = await ghReq('GET', `?per_page=100&page=${page}`);
+    const found = list.find(g => g.description === GIST_DESC);
+    if (found) { GIST_ID = found.id; localStorage.setItem('gist_id', GIST_ID); return; }
+    if (list.length < 100) break;
+  }
+  // create new
+  const g = await ghReq('POST', '', {
+    description: GIST_DESC,
+    public: false,
+    files: { 'users.json': { content: '{}' } }
+  });
+  GIST_ID = g.id;
+  localStorage.setItem('gist_id', GIST_ID);
+}
+
+async function readFile(fname) {
+  const g = await ghReq('GET', `/${GIST_ID}`);
+  const f = g.files[fname];
+  if (!f) return null;
+  if (f.truncated) { const r = await fetch(f.raw_url); return JSON.parse(await r.text()); }
+  return JSON.parse(f.content);
+}
+
+async function writeFile(fname, data) {
+  await ghReq('PATCH', `/${GIST_ID}`, {
+    files: { [fname]: { content: JSON.stringify(data, null, 2) } }
+  });
+}
+
+// ─── Crypto ───────────────────────────────────────────────────────
+async function sha256(s) {
+  const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s + ':chatapp2025'));
+  return Array.from(new Uint8Array(b)).map(x => x.toString(16).padStart(2,'0')).join('');
+}
+
+// ─── Auth ─────────────────────────────────────────────────────────
+function showErr(id, msg) {
+  const el = document.getElementById(id);
+  el.textContent = msg; el.style.display = 'block';
+  setTimeout(() => el.style.display = 'none', 5000);
+}
+function setBtnLoading(id, loading, txt) {
+  const b = document.getElementById(id);
+  b.innerHTML = loading ? `<span class="spinner"></span>${txt}` : txt;
+  b.disabled = loading;
+}
+
+async function handleLogin(e) {
+  e.preventDefault();
+  if (!TOKEN) return showErr('login-err', '❌ GitHub Token belum diisi!');
+  const username = document.getElementById('login-user').value.trim().toLowerCase();
+  const password = document.getElementById('login-pass').value;
+  setBtnLoading('login-btn', true, 'Masuk...');
+  try {
+    await ensureGist();
+    const users = await readFile('users.json') || {};
+    if (!users[username]) return showErr('login-err', '❌ Username tidak ditemukan');
+    const hash = await sha256(password);
+    if (users[username].hash !== hash) return showErr('login-err', '❌ Password salah');
+    me = { username, name: users[username].name };
+    localStorage.setItem('me', JSON.stringify(me));
+    enterApp();
+  } catch (err) { showErr('login-err', '❌ ' + err.message); }
+  finally { setBtnLoading('login-btn', false, 'Masuk'); }
+}
+
+async function handleSignup(e) {
+  e.preventDefault();
+  if (!TOKEN) return showErr('signup-err', '❌ GitHub Token belum diisi!');
+  const name = document.getElementById('signup-name').value.trim();
+  const username = document.getElementById('signup-user').value.trim().toLowerCase();
+  const password = document.getElementById('signup-pass').value;
+  if (!/^[a-z0-9_]{3,20}$/.test(username)) return showErr('signup-err', '❌ Username tidak valid');
+  setBtnLoading('signup-btn', true, 'Membuat akun...');
+  try {
+    await ensureGist();
+    const users = await readFile('users.json') || {};
+    if (users[username]) return showErr('signup-err', '❌ Username sudah dipakai');
+    users[username] = { name, hash: await sha256(password), joined: Date.now() };
+    await writeFile('users.json', users);
+    me = { username, name };
+    localStorage.setItem('me', JSON.stringify(me));
+    enterApp();
+  } catch (err) { showErr('signup-err', '❌ ' + err.message); }
+  finally { setBtnLoading('signup-btn', false, 'Buat Akun'); }
+}
+
+function logout() {
+  if (!confirm('Yakin ingin logout?')) return;
+  clearInterval(pollTimer);
+  me = null; activeChat = null;
+  localStorage.removeItem('me');
+  document.getElementById('app').classList.remove('show');
+  document.getElementById('auth-screen').style.display = 'flex';
+}
+
+// ─── App ──────────────────────────────────────────────────────────
+function enterApp() {
+  document.getElementById('auth-screen').style.display = 'none';
+  document.getElementById('app').classList.add('show');
+  document.getElementById('my-avatar').textContent = me.name[0].toUpperCase();
+  document.getElementById('my-name').textContent = me.name;
+  loadAll();
+  startPoll();
+}
+
+function convFile(a, b) { return 'msg_' + [a,b].sort().join('_') + '.json'; }
+
+async function loadAll() {
+  showSync('Memuat data...');
+  try {
+    const g = await ghReq('GET', `/${GIST_ID}`);
+    contacts = await readFile('users.json') || {};
+
+    const re = /^msg_(.+)_(.+)\.json$/;
+    messages = {};
+    for (const [fname, fdata] of Object.entries(g.files)) {
+      const m = fname.match(re);
+      if (!m) continue;
+      const [,a,b] = m;
+      if (a !== me.username && b !== me.username) continue;
+      const other = a === me.username ? b : a;
+      rawUrls[fname] = fdata.raw_url;
+      try {
+        if (fdata.truncated) { const r = await fetch(fdata.raw_url); messages[other] = JSON.parse(await r.text()); }
+        else messages[other] = JSON.parse(fdata.content);
+      } catch { messages[other] = []; }
+    }
+    renderSidebar();
+    updateSyncTime();
+  } catch (err) { console.error(err); }
+  hideSync();
+}
+
+function renderSidebar(filter = '') {
+  const list = document.getElementById('chat-list');
+  const f = filter.toLowerCase();
+  const entries = Object.entries(messages)
+    .map(([u, msgs]) => ({ u, msgs, last: msgs[msgs.length-1] }))
+    .filter(({ u }) => !f || u.includes(f) || (contacts[u]?.name||'').toLowerCase().includes(f))
+    .sort((a,b) => (b.last?.time||0) - (a.last?.time||0));
+
+  list.innerHTML = entries.map(({ u, msgs, last }) => {
+    const name = contacts[u]?.name || u;
+    const unread = msgs.filter(m => m.to === me.username && !m.read).length;
+    return `<div class="chat-item${activeChat===u?' active':''}" onclick="openChat('${u}')">
+      <div class="avatar" style="background:${colorOf(u)}">${name[0].toUpperCase()}</div>
+      <div class="chat-item-info">
+        <div class="chat-item-top">
+          <span class="chat-name">${esc(name)}</span>
+          <span class="chat-time">${last ? fmtTime(last.time) : ''}</span>
+        </div>
+        <div class="chat-preview">${last ? esc(last.content.substring(0,55)) : 'Mulai percakapan…'}</div>
+      </div>
+      ${unread ? `<div class="unread-badge">${unread}</div>` : ''}
+    </div>`;
+  }).join('');
+}
+
+function filterChats(v) { renderSidebar(v); }
+
+async function openChat(username) {
+  activeChat = username;
+  if (!messages[username]) messages[username] = [];
+  const name = contacts[username]?.name || username;
+  document.getElementById('empty-panel').style.display = 'none';
+  const ac = document.getElementById('active-chat');
+  ac.style.display = 'flex';
+  document.getElementById('chat-name').textContent = name;
+  document.getElementById('chat-status').textContent = '@' + username;
+  const av = document.getElementById('chat-av');
+  av.textContent = name[0].toUpperCase();
+  av.style.background = colorOf(username);
+  if (window.innerWidth <= 700) document.getElementById('sidebar').classList.add('hidden');
+  renderMessages();
+  renderSidebar();
+  await markRead(username);
+  document.getElementById('msg-input').focus();
+}
+
+function closeChat() {
+  activeChat = null;
+  document.getElementById('active-chat').style.display = 'none';
+  document.getElementById('empty-panel').style.display = 'flex';
+  document.getElementById('sidebar').classList.remove('hidden');
+  renderSidebar();
+}
+
+function renderMessages() {
+  const msgs = messages[activeChat] || [];
+  const wrap = document.getElementById('msg-wrap');
+  let lastDate = '';
+  wrap.innerHTML = msgs.map(msg => {
+    const d = new Date(msg.time);
+    const dateStr = d.toLocaleDateString('id-ID', { day:'numeric', month:'long', year:'numeric' });
+    const divider = dateStr !== lastDate ? (lastDate = dateStr, `<div class="date-div"><span>${dateStr}</span></div>`) : '';
+    const isMe = msg.from === me.username;
+    const check = isMe ? `<svg width="14" height="14" viewBox="0 0 18 18" fill="${msg.read?'#53bdeb':'#8696a0'}"><path d="M17.394 5.035l-.57-.444a.434.434 0 00-.609.076L8.397 14.3l-3.981-3.747a.434.434 0 00-.608.012l-.501.531a.433.433 0 00.012.609l4.564 4.297a.432.432 0 00.613-.025l8.928-10.526a.433.433 0 00-.03-.416z"/><path d="M12.394 5.035l-.57-.444a.434.434 0 00-.609.076L3.397 14.3l-.981-.923a.434.434 0 00-.608.012l-.501.531a.433.433 0 00.012.609l1.564 1.474a.432.432 0 00.613-.025l8.928-10.526a.433.433 0 00-.03-.416z"/></svg>` : '';
+    return `${divider}<div class="msg-row ${isMe?'me':'them'}">
+      <div class="bubble">${esc(msg.content).replace(/\n/g,'<br>')}
+        <div class="bubble-time">${fmtTime(msg.time)} ${check}</div>
+      </div></div>`;
+  }).join('');
+  wrap.scrollTop = wrap.scrollHeight;
+}
+
+async function sendMsg() {
+  const inp = document.getElementById('msg-input');
+  const content = inp.value.trim();
+  if (!content || !activeChat) return;
+  inp.value = ''; autoResize(inp);
+  const msg = { id: Date.now()+'_'+Math.random().toString(36).slice(2,7), from: me.username, to: activeChat, content, time: Date.now(), read: false };
+  if (!messages[activeChat]) messages[activeChat] = [];
+  messages[activeChat].push(msg);
+  renderMessages();
+  renderSidebar();
+  showSync('Mengirim...');
+  try {
+    await writeFile(convFile(me.username, activeChat), messages[activeChat]);
+    hideSync();
+  } catch (err) {
+    showSync('Gagal kirim: ' + err.message);
+    setTimeout(hideSync, 3000);
+  }
+}
+
+async function markRead(other) {
+  const msgs = messages[other];
+  if (!msgs) return;
+  let changed = false;
+  msgs.forEach(m => { if (m.to === me.username && !m.read) { m.read = true; changed = true; } });
+  if (changed) writeFile(convFile(me.username, other), msgs).catch(()=>{});
+}
+
+// ─── Polling ──────────────────────────────────────────────────────
+function startPoll() {
+  clearInterval(pollTimer);
+  pollTimer = setInterval(poll, 8000);
+}
+
+async function poll() {
+  if (!GIST_ID || !me) return;
+  try {
+    const g = await ghReq('GET', `/${GIST_ID}`);
+    const re = /^msg_(.+)_(.+)\.json$/;
+    let updated = false;
+    for (const [fname, fdata] of Object.entries(g.files)) {
+      const m = fname.match(re);
+      if (!m) continue;
+      const [,a,b] = m;
+      if (a !== me.username && b !== me.username) continue;
+      const other = a === me.username ? b : a;
+      if (rawUrls[fname] === fdata.raw_url) continue;   // tidak berubah
+      rawUrls[fname] = fdata.raw_url;
+      let msgs;
+      try {
+        if (fdata.truncated) { const r = await fetch(fdata.raw_url); msgs = JSON.parse(await r.text()); }
+        else msgs = JSON.parse(fdata.content);
+      } catch { continue; }
+      messages[other] = msgs;
+      updated = true;
+      if (activeChat === other) { renderMessages(); await markRead(other); }
+    }
+    if (updated) { renderSidebar(); updateSyncTime(); }
+  } catch {}
+}
+
+async function fullSync() {
+  showSync('Sync penuh...');
+  await loadAll();
+  if (activeChat) { renderMessages(); await markRead(activeChat); }
+}
+
+// ─── New Chat ─────────────────────────────────────────────────────
+function openNewChat() { document.getElementById('new-chat-modal').classList.add('show'); setTimeout(()=>document.getElementById('nc-user').focus(),100); }
+function closeNewChat() { document.getElementById('new-chat-modal').classList.remove('show'); document.getElementById('nc-user').value=''; document.getElementById('nc-err').style.display='none'; }
+
+async function startChat() {
+  const username = document.getElementById('nc-user').value.trim().toLowerCase();
+  if (!username) return;
+  if (username === me.username) { showNcErr('❌ Tidak bisa chat dengan diri sendiri'); return; }
+  showSync('Mencari user...');
+  try {
+    const users = await readFile('users.json') || {};
+    contacts = users;
+    if (!users[username]) { showNcErr('❌ User tidak ditemukan. Pastikan temanmu sudah daftar dan token-nya benar.'); hideSync(); return; }
+    if (!messages[username]) messages[username] = [];
+    closeNewChat();
+    hideSync();
+    openChat(username);
+  } catch (err) { showNcErr('❌ ' + err.message); hideSync(); }
+}
+function showNcErr(msg) { const e=document.getElementById('nc-err'); e.textContent=msg; e.style.display='block'; }
+
+// ─── UI Helpers ───────────────────────────────────────────────────
+function switchTab(tab) {
+  document.querySelectorAll('.auth-tab').forEach((t,i) => t.classList.toggle('active', (i===0)===(tab==='login')));
+  document.getElementById('form-login').classList.toggle('show', tab==='login');
+  document.getElementById('form-signup').classList.toggle('show', tab==='signup');
+}
+function openSetup() { document.getElementById('setup-modal').classList.add('show'); }
+function closeSetup() { document.getElementById('setup-modal').classList.remove('show'); }
+function handleKey(e) { if (e.key==='Enter' && !e.shiftKey) { e.preventDefault(); sendMsg(); } }
+function autoResize(el) { el.style.height='auto'; el.style.height=Math.min(el.scrollHeight,120)+'px'; }
+function showSync(msg) { document.getElementById('sync-txt').textContent=msg; document.getElementById('sync-badge').classList.add('show'); }
+function hideSync() { document.getElementById('sync-badge').classList.remove('show'); }
+function updateSyncTime() { document.getElementById('last-sync').textContent='Sync: '+new Date().toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit',second:'2-digit'}); }
+function colorOf(n) { let h=0; for(let i=0;i<n.length;i++) h=n.charCodeAt(i)+((h<<5)-h); return ['#00a884','#0e6cbb','#7b4f9e','#c0392b','#e67e22','#27ae60','#2980b9','#8e44ad'][Math.abs(h)%8]; }
+function fmtTime(ts) { return new Date(ts).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'}); }
+function esc(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+// ─── Init ─────────────────────────────────────────────────────────
+(function(){
+  if (TOKEN) { document.getElementById('token-status').textContent='✅ Token tersimpan'; document.getElementById('token-status').style.color='#00a884'; }
+  const saved = localStorage.getItem('me');
+  if (saved && TOKEN) { me = JSON.parse(saved); enterApp(); }
+})();
+</script>
+</body>
+</html>
